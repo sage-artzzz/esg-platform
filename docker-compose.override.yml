@@ -1,0 +1,38 @@
+version: '3.8'
+
+# Development overrides
+# This file is automatically loaded by docker-compose when present
+# Usage: docker-compose up (will merge with docker-compose.yml)
+
+services:
+  backend:
+    # Mount source code for hot reload in development
+    volumes:
+      - ./backend/app:/app/app
+      - ./backend/requirements.txt:/app/requirements.txt
+    # Enable debug mode
+    environment:
+      - DEBUG=True
+      - LOG_LEVEL=debug
+    # Override command to enable auto-reload
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--log-level", "debug"]
+
+  frontend:
+    # Use development server instead of nginx in development
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
+    ports:
+      - "3001:3000"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      - VITE_API_URL=http://localhost:8000/api
+      - CHOKIDAR_USEPOLLING=true
+    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+
+  # Disable pgadmin in development by default (uncomment if needed)
+  # pgadmin:
+  #   profiles:
+  #     - donotstart
